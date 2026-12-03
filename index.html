@@ -1,0 +1,1715 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Салон Pro — Декабрь 2026 (4 мастера • 3 кресла • Облако)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    /* Штриховка для заблокированных слотов (когда заняты 3/3 кресла) */
+    .blocked-hatch {
+      background-image: repeating-linear-gradient(
+        -45deg,
+        #f1f5f9,
+        #f1f5f9 6px,
+        #e2e8f0 6px,
+        #e2e8f0 12px
+      );
+    }
+    /* Кастомный аккуратный скроллбар */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Уведомления (Toast) вместо системных alert() -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Верхняя панель навигации -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Логотип и статус облака -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="6" cy="6" r="3"></circle>
+            <circle cx="6" cy="18" r="3"></circle>
+            <line x1="20" y1="4" x2="8.12" y2="15.88"></line>
+            <line x1="14.47" y1="14.48" x2="20" y2="20"></line>
+            <line x1="8.12" y1="8.12" x2="12" y2="12"></line>
+          </svg>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">Студия Красоты — Декабрь 2026</h1>
+            <!-- Индикатор синхронизации Firebase -->
+            <span id="sync-status-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+              <span id="sync-status-dot" class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+              <span id="sync-status-text">Подключение...</span>
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 flex flex-wrap items-center gap-2 mt-0.5">
+            <span>4 мастера • Лимит: <strong class="text-amber-700">3 кресла</strong></span>
+            <span>•</span>
+            <span class="inline-flex items-center gap-1">
+              Код салона: <strong id="header-salon-code" class="text-indigo-600 font-mono">—</strong>
+            </span>
+          </p>
+        </div>
+      </div>
+
+      <!-- Кнопки управления в шапке -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btn-salon-code" title="Сменить или скопировать код салона" class="px-3 py-2 text-xs sm:text-sm font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-xl transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+          </svg>
+          <span>Код салона</span>
+        </button>
+
+        <button id="btn-open-masters" class="px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition flex items-center gap-1.5">
+          <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+          <span>Мастера</span>
+        </button>
+
+        <button id="btn-refresh" title="Принудительно обновить данные" class="p-2 text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+        </button>
+
+        <button id="btn-new-booking" class="px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+          <span>Новая запись</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Основной контейнер -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+    <!-- Левая колонка: Мини-календарь Декабрь 2026 + Фильтры по креслам -->
+    <aside class="lg:col-span-4 xl:col-span-3 flex flex-col gap-5">
+      <!-- Виджет календаря Декабрь 2026 -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="font-bold text-slate-800 text-base">Декабрь 2026</h2>
+          <button id="btn-today" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition">
+            Сегодня (3 дек)
+          </button>
+        </div>
+
+        <!-- Дни недели -->
+        <div class="grid grid-cols-7 text-center text-[11px] font-semibold text-slate-400 mb-1.5">
+          <div>Пн</div>
+          <div>Вт</div>
+          <div>Ср</div>
+          <div>Чт</div>
+          <div>Пт</div>
+          <div class="text-rose-400">Сб</div>
+          <div class="text-rose-400">Вс</div>
+        </div>
+
+        <!-- Сетка чисел декабря 2026 (1 декабря — вторник) -->
+        <div id="mini-calendar-grid" class="grid grid-cols-7 gap-1"></div>
+
+        <!-- Легенда загруженности дней -->
+        <div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+          <div class="flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            <span>Есть записи</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+            <span>Пик 3/3 кресла</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Фильтр подсветки по креслам -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Подсветка по креслам</h3>
+        <div class="grid grid-cols-2 gap-2" id="chair-filter-buttons">
+          <button data-chair="all" class="chair-filter-btn active px-3 py-2 rounded-xl text-xs font-semibold border transition text-left flex items-center justify-between bg-indigo-50 border-indigo-200 text-indigo-700">
+            <span>Все кресла</span>
+            <span class="text-[10px] bg-white px-1.5 py-0.5 rounded-md shadow-2xs">3</span>
+          </button>
+          <button data-chair="1" class="chair-filter-btn px-3 py-2 rounded-xl text-xs font-medium border border-slate-200 hover:bg-slate-50 text-slate-700 transition text-left flex items-center justify-between">
+            <span>Кресло №1</span>
+            <span class="w-2.5 h-2.5 rounded-full bg-sky-500"></span>
+          </button>
+          <button data-chair="2" class="chair-filter-btn px-3 py-2 rounded-xl text-xs font-medium border border-slate-200 hover:bg-slate-50 text-slate-700 transition text-left flex items-center justify-between">
+            <span>Кресло №2</span>
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+          </button>
+          <button data-chair="3" class="chair-filter-btn px-3 py-2 rounded-xl text-xs font-medium border border-slate-200 hover:bg-slate-50 text-slate-700 transition text-left flex items-center justify-between">
+            <span>Кресло №3</span>
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Блок быстрого доступа для команды -->
+      <div class="bg-indigo-50/70 border border-indigo-200/80 rounded-2xl p-4 text-xs text-indigo-950 space-y-2">
+        <div class="font-bold flex items-center justify-between text-indigo-900">
+          <span class="flex items-center gap-1.5">
+            <svg class="w-4 h-4 text-indigo-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" />
+            </svg>
+            <span>Общая облачная база</span>
+          </span>
+          <button id="btn-copy-code-side" class="text-[11px] font-semibold underline text-indigo-700 hover:text-indigo-900">
+            Скопировать код
+          </button>
+        </div>
+        <p class="leading-relaxed text-indigo-900/85">
+          Все 4 мастера видят изменения в реальном времени. Как только заняты <strong>3 кресла</strong>, слот у 4-го мастера блокируется.
+        </p>
+      </div>
+    </aside>
+
+    <!-- Правая колонка: Дневное расписание -->
+    <section class="lg:col-span-8 xl:col-span-9 flex flex-col gap-4 min-w-0">
+
+      <!-- Панель выбранного дня -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2 sm:gap-3">
+          <button id="btn-prev-day" title="Предыдущий день" class="p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 active:bg-slate-100 text-slate-700 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+          </button>
+
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 id="selected-date-title" class="text-base sm:text-xl font-bold text-slate-900">3 декабря 2026, четверг</h2>
+              <span id="day-bookings-badge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700">0 записей</span>
+            </div>
+            <p class="text-xs text-slate-500 mt-0.5">Нажмите на свободную ячейку мастера, чтобы поставить запись</p>
+          </div>
+
+          <button id="btn-next-day" title="Следующий день" class="p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 active:bg-slate-100 text-slate-700 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Легенда слотов -->
+        <div class="flex items-center gap-3 text-xs">
+          <div class="flex items-center gap-1.5">
+            <span class="w-3 h-3 rounded bg-emerald-100 border border-emerald-300"></span>
+            <span class="text-slate-600">Свободно</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="w-3 h-3 rounded bg-amber-100 border border-amber-300"></span>
+            <span class="text-slate-600">2/3 кресла</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="w-3 h-3 rounded blocked-hatch border border-slate-300"></span>
+            <span class="text-slate-600 font-medium">3/3 (Блок)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Таблица расписания с закреплённой колонкой времени на мобильных -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <div class="min-w-[760px]">
+            <!-- Шапка колонок: Время + 4 мастера -->
+            <div id="schedule-header" class="grid grid-cols-[110px_repeat(4,minmax(155px,1fr))] bg-slate-50 border-b border-slate-200 sticky top-0 z-20"></div>
+
+            <!-- Сетка таймлайна 09:00 - 21:00 -->
+            <div id="schedule-body" class="relative divide-y divide-slate-100"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Модальное окно ввода / смены Кода салона -->
+  <div id="salon-code-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between">
+        <div>
+          <h3 class="text-lg font-bold text-slate-900">Общий код салона</h3>
+          <p class="text-xs text-slate-500">Введите одинаковый код на устройствах всех 4 мастеров</p>
+        </div>
+        <button id="btn-close-salon-modal" class="hidden p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <form id="salon-code-form" class="p-5 space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Код или название салона (латиницей или цифрами)</label>
+          <input type="text" id="input-salon-code" required minlength="2" maxlength="32" placeholder="Например: salon1 или studio2026" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
+          <p class="text-[11px] text-slate-500 mt-1.5">
+            Если кода ещё нет в базе, для него автоматически создастся расписание на декабрь 2026 с демо-примером.
+          </p>
+        </div>
+        <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+          <button type="button" id="btn-copy-code-modal" class="px-3.5 py-2.5 rounded-xl text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 transition">
+            Скопировать код
+          </button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm transition">
+            Подключиться к расписанию
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Модальное окно создания / редактирования записи -->
+  <div id="booking-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-lg w-full overflow-hidden my-auto">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+        <div>
+          <h3 id="modal-title" class="text-lg font-bold text-slate-900">Новая запись</h3>
+          <p class="text-xs text-slate-500">Облачная проверка свободных кресел (максимум 3)</p>
+        </div>
+        <button id="btn-close-modal" class="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="booking-form" class="p-5 space-y-4">
+        <input type="hidden" id="booking-id" />
+
+        <!-- Дата и Мастер -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Дата (Декабрь 2026)</label>
+            <select id="form-date" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"></select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Мастер</label>
+            <select id="form-master" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"></select>
+          </div>
+        </div>
+
+        <!-- Время начала и Длительность -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Время начала</label>
+            <select id="form-time" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"></select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Длительность</label>
+            <select id="form-duration" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+              <option value="30">30 минут (1 слот)</option>
+              <option value="60" selected>1 час (2 слота)</option>
+              <option value="90">1.5 часа (3 слота)</option>
+              <option value="120">2 часа (4 слота)</option>
+              <option value="150">2.5 часа (5 слотов)</option>
+              <option value="180">3 часа (6 слотов)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Выбор кресла из свободных на весь интервал -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Назначенное кресло</label>
+          <select id="form-chair" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"></select>
+        </div>
+
+        <!-- Живой индикатор проверки конфликтов -->
+        <div id="availability-banner" class="rounded-xl p-3 text-xs border transition"></div>
+
+        <!-- Услуга -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Услуга</label>
+          <select id="form-service" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+            <option value="Стрижка">Стрижка</option>
+            <option value="Окрашивание">Окрашивание</option>
+            <option value="Укладка">Укладка</option>
+            <option value="Сложное окрашивание">Сложное окрашивание</option>
+            <option value="Уход / Ботокс">Уход / Ботокс</option>
+            <option value="Своя услуга">Своя услуга</option>
+          </select>
+        </div>
+
+        <!-- Имя и телефон клиента -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Имя клиента *</label>
+            <input type="text" id="form-client" required placeholder="Например: Екатерина" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Телефон</label>
+            <input type="tel" id="form-phone" placeholder="+7 (999) 000-00-00" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
+          </div>
+        </div>
+
+        <!-- Комментарий -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Комментарий</label>
+          <input type="text" id="form-comment" placeholder="Пожелания клиента, формула красителя..." class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
+        </div>
+
+        <!-- Кнопки формы -->
+        <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-3">
+          <button type="button" id="btn-delete-booking" class="hidden px-4 py-2.5 rounded-xl text-sm font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 transition">
+            Удалить запись
+          </button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" id="btn-cancel-modal" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition">
+              Отмена
+            </button>
+            <button type="submit" id="btn-submit-booking" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 disabled:cursor-not-allowed shadow-sm transition">
+              Сохранить в облако
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Модальное окно настройки имён и цветов 4 мастеров -->
+  <div id="masters-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h3 class="text-lg font-bold text-slate-900">Настройка 4 мастеров</h3>
+          <p class="text-xs text-slate-500">Изменения синхронизируются для всей команды</p>
+        </div>
+        <button id="btn-close-masters" class="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <form id="masters-form" class="p-5 space-y-3">
+        <div id="masters-inputs-list" class="space-y-3"></div>
+        <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
+          <button type="button" id="btn-cancel-masters" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">Отмена</button>
+          <button type="submit" id="btn-save-masters" class="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700">Сохранить в облако</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Подключение Firebase SDK (модульный v11.6.1) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      getDoc,
+      setDoc,
+      deleteDoc,
+      onSnapshot,
+      collection,
+      runTransaction,
+      writeBatch
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // =========================================================================
+    // 1. КОНФИГУРАЦИЯ И СОСТОЯНИЕ ПРИЛОЖЕНИЯ
+    // =========================================================================
+    const TOTAL_CHAIRS = 3; // Жёсткий лимит кресел
+    const START_HOUR = 9;   // 09:00
+    const END_HOUR = 21;    // 21:00
+    const SLOT_STEP = 30;   // Шаг 30 минут
+    const TODAY_DATE = '2026-12-03'; // 3 декабря 2026 по умолчанию
+
+    const SALON_CODE_STORAGE_KEY = 'salon_dec2026_cloud_code_v1';
+
+    const DEFAULT_MASTERS = [
+      { id: 'm1', name: 'Анна', role: 'Топ-стилист', color: 'indigo' },
+      { id: 'm2', name: 'Мария', role: 'Колорист', color: 'rose' },
+      { id: 'm3', name: 'Елена', role: 'Мастер-универсал', color: 'emerald' },
+      { id: 'm4', name: 'Дмитрий', role: 'Барбер / Стилист', color: 'amber' }
+    ];
+
+    const COLOR_OPTIONS = [
+      { value: 'indigo', label: 'Индиго' },
+      { value: 'rose', label: 'Розовый' },
+      { value: 'emerald', label: 'Изумрудный' },
+      { value: 'amber', label: 'Янтарный' },
+      { value: 'sky', label: 'Небесный' },
+      { value: 'violet', label: 'Фиолетовый' }
+    ];
+
+    const MASTER_STYLES = {
+      indigo: {
+        badge: 'bg-indigo-100 text-indigo-700',
+        card: 'bg-indigo-50/95 border-indigo-300 text-indigo-950 hover:bg-indigo-100/90',
+        dot: 'bg-indigo-600'
+      },
+      rose: {
+        badge: 'bg-rose-100 text-rose-700',
+        card: 'bg-rose-50/95 border-rose-300 text-rose-950 hover:bg-rose-100/90',
+        dot: 'bg-rose-600'
+      },
+      emerald: {
+        badge: 'bg-emerald-100 text-emerald-700',
+        card: 'bg-emerald-50/95 border-emerald-300 text-emerald-950 hover:bg-emerald-100/90',
+        dot: 'bg-emerald-600'
+      },
+      amber: {
+        badge: 'bg-amber-100 text-amber-800',
+        card: 'bg-amber-50/95 border-amber-300 text-amber-950 hover:bg-amber-100/90',
+        dot: 'bg-amber-600'
+      },
+      sky: {
+        badge: 'bg-sky-100 text-sky-700',
+        card: 'bg-sky-50/95 border-sky-300 text-sky-950 hover:bg-sky-100/90',
+        dot: 'bg-sky-600'
+      },
+      violet: {
+        badge: 'bg-violet-100 text-violet-700',
+        card: 'bg-violet-50/95 border-violet-300 text-violet-950 hover:bg-violet-100/90',
+        dot: 'bg-violet-600'
+      }
+    };
+
+    const CHAIR_BADGE_STYLES = {
+      1: 'bg-sky-600 text-white',
+      2: 'bg-amber-500 text-white',
+      3: 'bg-emerald-600 text-white'
+    };
+
+    const WEEKDAYS_RU = ['воскресенье', 'понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота'];
+
+    let state = {
+      masters: JSON.parse(JSON.stringify(DEFAULT_MASTERS)),
+      bookings: [],
+      selectedDate: TODAY_DATE,
+      chairFilter: 'all',
+      salonCode: '',
+      isOnline: false
+    };
+
+    // Экземпляры Firebase и отписки onSnapshot
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let appId = 'default-app-id';
+    let unsubBookings = null;
+    let unsubSettings = null;
+    let initialSeedCheckedForCode = null;
+
+    // =========================================================================
+    // 2. УТИЛИТЫ ВРЕМЕНИ, ДАТ И БУФЕРА ОБМЕНА
+    // =========================================================================
+    function timeToMinutes(timeStr) {
+      const [h, m] = timeStr.split(':').map(Number);
+      return h * 60 + m;
+    }
+
+    function minutesToTime(mins) {
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    }
+
+    function getAllDaySlots() {
+      const slots = [];
+      for (let m = START_HOUR * 60; m < END_HOUR * 60; m += SLOT_STEP) {
+        slots.push(minutesToTime(m));
+      }
+      return slots;
+    }
+
+    function formatDateFull(dateStr) {
+      const [year, month, day] = dateStr.split('-').map(Number);
+      const dateObj = new Date(year, month - 1, day);
+      const weekday = WEEKDAYS_RU[dateObj.getDay()];
+      return `${day} декабря 2026, ${weekday}`;
+    }
+
+    function intervalsOverlap(startA, endA, startB, endB) {
+      return startA < endB && startB < endA;
+    }
+
+    function sanitizeSalonCode(raw) {
+      return raw.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
+    }
+
+    function copyTextSafe(text) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast(`Код салона «${text}» скопирован`, 'success');
+      } catch (e) {
+        showToast(`Ваш код салона: ${text}`, 'info');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = {
+        info: 'bg-slate-900 text-white border-slate-700',
+        error: 'bg-rose-600 text-white border-rose-500',
+        success: 'bg-emerald-600 text-white border-emerald-500',
+        warning: 'bg-amber-600 text-white border-amber-500'
+      };
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg border text-xs sm:text-sm font-medium flex items-center justify-between gap-3 transition-all duration-300 transform translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+      toast.innerHTML = `<span>${message}</span>`;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3800);
+    }
+
+    function setSyncStatus(status, label) {
+      const badge = document.getElementById('sync-status-badge');
+      const dot = document.getElementById('sync-status-dot');
+      const text = document.getElementById('sync-status-text');
+
+      text.textContent = label;
+      if (status === 'online') {
+        state.isOnline = true;
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+      } else if (status === 'syncing') {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200';
+        dot.className = 'w-2 h-2 rounded-full bg-amber-500 animate-pulse';
+      } else {
+        state.isOnline = false;
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200';
+        dot.className = 'w-2 h-2 rounded-full bg-rose-500';
+      }
+    }
+
+    // =========================================================================
+    // 3. ЯДРО ПРОВЕРКИ 3 КРЕСЕЛ ДЛЯ 4 МАСТЕРОВ
+    // =========================================================================
+    function checkAvailabilityInList(bookingsList, dateStr, masterId, startMin, durationMin, excludeBookingId = null, preferredChair = null) {
+      const endMin = startMin + durationMin;
+
+      // 1. Проверка выхода за пределы рабочего дня (09:00 - 21:00)
+      if (endMin > END_HOUR * 60) {
+        return {
+          valid: false,
+          reason: `Услуга заканчивается в ${minutesToTime(endMin)}, а салон работает до ${END_HOUR}:00.`,
+          availableChairs: [],
+          assignedChair: null
+        };
+      }
+
+      const dayBookings = bookingsList.filter(
+        b => b.date === dateStr && b.id !== excludeBookingId
+      );
+
+      // 2. Проверка занятости самого мастера на всём интервале
+      const masterConflict = dayBookings.find(b => {
+        if (b.masterId !== masterId) return false;
+        const bStart = timeToMinutes(b.startTime);
+        const bEnd = bStart + Number(b.duration);
+        return intervalsOverlap(startMin, endMin, bStart, bEnd);
+      });
+
+      if (masterConflict) {
+        const masterObj = state.masters.find(m => m.id === masterId);
+        const conflictEnd = minutesToTime(timeToMinutes(masterConflict.startTime) + Number(masterConflict.duration));
+        return {
+          valid: false,
+          reason: `Мастер ${masterObj ? masterObj.name : ''} уже занят с ${masterConflict.startTime} до ${conflictEnd} (${masterConflict.clientName}).`,
+          availableChairs: [],
+          assignedChair: null
+        };
+      }
+
+      // 3. Проверка каждого 30-минутного слота внутри интервала на лимит 3 кресел
+      const fullSlots = [];
+      const usedChairsAcrossInterval = new Set();
+
+      for (let t = startMin; t < endMin; t += SLOT_STEP) {
+        const overlappingInSlot = dayBookings.filter(b => {
+          const bStart = timeToMinutes(b.startTime);
+          const bEnd = bStart + Number(b.duration);
+          return intervalsOverlap(t, t + SLOT_STEP, bStart, bEnd);
+        });
+
+        overlappingInSlot.forEach(b => {
+          if (b.chair) usedChairsAcrossInterval.add(Number(b.chair));
+        });
+
+        if (overlappingInSlot.length >= TOTAL_CHAIRS) {
+          fullSlots.push(minutesToTime(t));
+        }
+      }
+
+      if (fullSlots.length > 0) {
+        return {
+          valid: false,
+          reason: `Нет свободных кресел (занято 3/3) в слотах: ${fullSlots.join(', ')}. Поставить 4-го мастера нельзя.`,
+          availableChairs: [],
+          assignedChair: null
+        };
+      }
+
+      // 4. Определяем кресла, свободные на всём протяжении визита
+      const freeAllIntervalChairs = [];
+      for (let c = 1; c <= TOTAL_CHAIRS; c++) {
+        if (!usedChairsAcrossInterval.has(c)) {
+          freeAllIntervalChairs.push(c);
+        }
+      }
+
+      let availableChairs = freeAllIntervalChairs;
+      if (availableChairs.length === 0) {
+        // Если на длинной услуге кресло пересаживается между слотами, берём свободные в стартовом слоте
+        const startSlotBookings = dayBookings.filter(b => {
+          const bStart = timeToMinutes(b.startTime);
+          const bEnd = bStart + Number(b.duration);
+          return intervalsOverlap(startMin, startMin + SLOT_STEP, bStart, bEnd);
+        });
+        const busyAtStart = new Set(startSlotBookings.map(b => Number(b.chair)));
+        for (let c = 1; c <= TOTAL_CHAIRS; c++) {
+          if (!busyAtStart.has(c)) availableChairs.push(c);
+        }
+      }
+
+      const chosenChair = (preferredChair && availableChairs.includes(Number(preferredChair)))
+        ? Number(preferredChair)
+        : (availableChairs[0] || 1);
+
+      return {
+        valid: true,
+        reason: `Доступно! Свободные кресла: ${availableChairs.map(c => '№' + c).join(', ')}.`,
+        availableChairs,
+        assignedChair: chosenChair
+      };
+    }
+
+    function checkAvailability(dateStr, masterId, startMin, durationMin, excludeBookingId = null, preferredChair = null) {
+      return checkAvailabilityInList(
+        state.bookings,
+        dateStr,
+        masterId,
+        startMin,
+        durationMin,
+        excludeBookingId,
+        preferredChair
+      );
+    }
+
+    function getSlotOccupancy(dateStr, slotTimeStr) {
+      const slotStart = timeToMinutes(slotTimeStr);
+      const slotEnd = slotStart + SLOT_STEP;
+      return state.bookings.filter(b => {
+        if (b.date !== dateStr) return false;
+        const bStart = timeToMinutes(b.startTime);
+        const bEnd = bStart + Number(b.duration);
+        return intervalsOverlap(slotStart, slotEnd, bStart, bEnd);
+      });
+    }
+
+    // =========================================================================
+    // 4. ИНИЦИАЛИЗАЦИЯ FIREBASE FIRESTORE И РЕАЛТАЙМ-ПОДПИСКА
+    // =========================================================================
+    async function initFirebase() {
+      try {
+        setSyncStatus('syncing', 'Авторизация...');
+        appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+
+        if (typeof __firebase_config === 'undefined') {
+          throw new Error('Конфигурация Firebase не найдена в окружении');
+        }
+
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        db = getFirestore(app);
+        auth = getAuth(app);
+
+        // Обязательная аутентификация ДО любых запросов в Firestore (Правило 3)
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          const cred = await signInWithCustomToken(auth, __initial_auth_token);
+          currentUser = cred.user;
+        } else {
+          const cred = await signInAnonymously(auth);
+          currentUser = cred.user;
+        }
+
+        // Проверяем сохранённый код салона
+        const savedCode = localStorage.getItem(SALON_CODE_STORAGE_KEY);
+        if (savedCode && sanitizeSalonCode(savedCode)) {
+          connectToSalon(sanitizeSalonCode(savedCode));
+        } else {
+          setSyncStatus('syncing', 'Ожидает код салона');
+          openSalonCodeModal(true);
+        }
+      } catch (err) {
+        console.error('Ошибка инициализации Firebase:', err);
+        setSyncStatus('offline', 'Офлайн / Ошибка облака');
+        showToast('Не удалось подключиться к облачной базе. Проверьте интернет.', 'error');
+      }
+    }
+
+    // Путь к публичным данным салона по правилам среды: /artifacts/{appId}/public/data/{collectionName}
+    function getBookingsCollectionRef() {
+      return collection(db, 'artifacts', appId, 'public', 'data', 'salon_bookings');
+    }
+
+    function getBookingDocRef(bookingId) {
+      return doc(db, 'artifacts', appId, 'public', 'data', 'salon_bookings', bookingId);
+    }
+
+    function getSalonSettingsDocRef(salonCode) {
+      return doc(db, 'artifacts', appId, 'public', 'data', 'salon_settings', salonCode);
+    }
+
+    // Создание демонстрационных записей на 3 декабря 2026 при первом запуске нового кода салона
+    async function seedDemoDataIfNewSalon(salonCode) {
+      if (!currentUser || !db) return;
+      try {
+        const settingsRef = getSalonSettingsDocRef(salonCode);
+        const settingsSnap = await getDoc(settingsRef);
+
+        if (!settingsSnap.exists()) {
+          const batch = writeBatch(db);
+
+          // Сохраняем стартовый список 4 мастеров и флаг инициализации
+          batch.set(settingsRef, {
+            salonCode,
+            masters: DEFAULT_MASTERS,
+            initialized: true,
+            updatedAt: Date.now()
+          });
+
+          // Демо-записи на 3 декабря 2026 (11:00–12:00 заняты все 3 кресла: Анна, Мария, Елена; Дмитрий заблокирован)
+          const demoItems = [
+            {
+              id: `${salonCode}_demo_1`,
+              salonCode,
+              date: '2026-12-03',
+              masterId: 'm1',
+              startTime: '10:00',
+              duration: 120,
+              service: 'Окрашивание',
+              clientName: 'Ольга Смирнова',
+              phone: '+7 (916) 234-56-78',
+              comment: 'Тонирование в тёплый блонд',
+              chair: 1,
+              updatedAt: Date.now()
+            },
+            {
+              id: `${salonCode}_demo_2`,
+              salonCode,
+              date: '2026-12-03',
+              masterId: 'm2',
+              startTime: '11:00',
+              duration: 60,
+              service: 'Стрижка',
+              clientName: 'Ирина Волкова',
+              phone: '+7 (903) 555-12-34',
+              comment: 'Каре с укладкой',
+              chair: 2,
+              updatedAt: Date.now()
+            },
+            {
+              id: `${salonCode}_demo_3`,
+              salonCode,
+              date: '2026-12-03',
+              masterId: 'm3',
+              startTime: '11:00',
+              duration: 90,
+              service: 'Укладка',
+              clientName: 'Наталья Козлова',
+              phone: '+7 (926) 888-99-00',
+              comment: 'Вечерняя укладка',
+              chair: 3,
+              updatedAt: Date.now()
+            },
+            {
+              id: `${salonCode}_demo_4`,
+              salonCode,
+              date: '2026-12-03',
+              masterId: 'm4',
+              startTime: '13:00',
+              duration: 60,
+              service: 'Стрижка',
+              clientName: 'Алексей Морозов',
+              phone: '+7 (915) 111-22-33',
+              comment: 'Мужская стрижка + окантовка',
+              chair: 1,
+              updatedAt: Date.now()
+            }
+          ];
+
+          demoItems.forEach(item => {
+            batch.set(getBookingDocRef(item.id), item);
+          });
+
+          await batch.commit();
+          showToast(`Создано новое расписание для кода «${salonCode}» с демо-примером`, 'success');
+        }
+      } catch (err) {
+        console.error('Ошибка инициализации демо-данных салона:', err);
+      }
+    }
+
+    // Подписка в реальном времени (onSnapshot) на настройки и записи выбранного кода салона
+    async function connectToSalon(salonCode) {
+      if (!currentUser || !db) return;
+
+      // Отписываемся от предыдущего кода салона, если был
+      if (unsubBookings) {
+        unsubBookings();
+        unsubBookings = null;
+      }
+      if (unsubSettings) {
+        unsubSettings();
+        unsubSettings = null;
+      }
+
+      state.salonCode = salonCode;
+      localStorage.setItem(SALON_CODE_STORAGE_KEY, salonCode);
+      document.getElementById('header-salon-code').textContent = salonCode;
+      setSyncStatus('syncing', 'Синхронизация...');
+
+      if (initialSeedCheckedForCode !== salonCode) {
+        initialSeedCheckedForCode = salonCode;
+        await seedDemoDataIfNewSalon(salonCode);
+      }
+
+      // 1. Слушаем документ настроек мастеров
+      const settingsRef = getSalonSettingsDocRef(salonCode);
+      unsubSettings = onSnapshot(
+        settingsRef,
+        (docSnap) => {
+          if (docSnap.exists()) {
+            const data = docSnap.data();
+            if (Array.isArray(data.masters) && data.masters.length === 4) {
+              state.masters = data.masters;
+              renderAll();
+            }
+          }
+        },
+        (err) => {
+          console.error('Ошибка подписки на настройки мастеров:', err);
+          setSyncStatus('offline', 'Ошибка синхронизации');
+        }
+      );
+
+      // 2. Слушаем всю коллекцию записей (Правило 2: без сложных where/orderBy, фильтрация по salonCode в памяти)
+      const bookingsCol = getBookingsCollectionRef();
+      unsubBookings = onSnapshot(
+        bookingsCol,
+        (snapshot) => {
+          const list = [];
+          snapshot.forEach((docItem) => {
+            const data = docItem.data();
+            if (data && data.salonCode === salonCode) {
+              list.push({ id: docItem.id, ...data });
+            }
+          });
+          state.bookings = list;
+          setSyncStatus('online', 'Онлайн • Синхронизировано');
+          renderAll();
+        },
+        (err) => {
+          console.error('Ошибка подписки на записи:', err);
+          setSyncStatus('offline', 'Ошибка синхронизации');
+          showToast('Потеряна связь с облачной базой данных', 'error');
+        }
+      );
+    }
+
+    // =========================================================================
+    // 5. ТРАНЗАКЦИОННОЕ СОХРАНЕНИЕ ЗАПИСИ В FIRESTORE (ЗАЩИТА 3-ГО КРЕСЛА)
+    // =========================================================================
+    async function saveBookingTransaction(bookingPayload, isEdit) {
+      if (!currentUser || !db || !state.salonCode) {
+        showToast('Нет подключения к облаку. Проверьте код салона.', 'error');
+        return false;
+      }
+
+      setSyncStatus('syncing', 'Сохранение...');
+      const bookingRef = getBookingDocRef(bookingPayload.id);
+
+      try {
+        await runTransaction(db, async (transaction) => {
+          // Внутри транзакции читаем все актуальные записи того же дня и салона,
+          // чтобы исключить гонку между двумя мастерами за 3-е кресло
+          const sameDayBookings = state.bookings.filter(
+            b => b.date === bookingPayload.date && b.id !== bookingPayload.id
+          );
+
+          // Читаем документы пересекающихся записей через transaction.get для строгой консистентности
+          const freshDayBookings = [];
+          for (const item of sameDayBookings) {
+            const snap = await transaction.get(getBookingDocRef(item.id));
+            if (snap.exists()) {
+              const d = snap.data();
+              if (d.salonCode === state.salonCode && d.date === bookingPayload.date) {
+                freshDayBookings.push({ id: snap.id, ...d });
+              }
+            }
+          }
+
+          const check = checkAvailabilityInList(
+            freshDayBookings,
+            bookingPayload.date,
+            bookingPayload.masterId,
+            timeToMinutes(bookingPayload.startTime),
+            Number(bookingPayload.duration),
+            bookingPayload.id,
+            Number(bookingPayload.chair)
+          );
+
+          if (!check.valid) {
+            throw new Error(check.reason);
+          }
+
+          const finalPayload = {
+            ...bookingPayload,
+            salonCode: state.salonCode,
+            chair: check.assignedChair,
+            updatedAt: Date.now()
+          };
+
+          transaction.set(bookingRef, finalPayload);
+        });
+
+        setSyncStatus('online', 'Онлайн • Синхронизировано');
+        showToast(
+          isEdit
+            ? `Запись обновлена (Кресло №${bookingPayload.chair})`
+            : `Клиент записан в облако! Кресло №${bookingPayload.chair}`,
+          'success'
+        );
+        return true;
+      } catch (err) {
+        console.error('Транзакция отклонена:', err);
+        setSyncStatus('online', 'Онлайн • Синхронизировано');
+        showToast(err.message || 'Не удалось сохранить запись (конфликт кресел)', 'error');
+        return false;
+      }
+    }
+
+    async function deleteBookingFromCloud(bookingId) {
+      if (!currentUser || !db || !bookingId) return;
+      try {
+        setSyncStatus('syncing', 'Удаление...');
+        await deleteDoc(getBookingDocRef(bookingId));
+        setSyncStatus('online', 'Онлайн • Синхронизировано');
+        showToast('Запись удалена, кресло освобождено для всех мастеров', 'info');
+      } catch (err) {
+        console.error('Ошибка удаления:', err);
+        setSyncStatus('offline', 'Ошибка удаления');
+        showToast('Не удалось удалить запись из облака', 'error');
+      }
+    }
+
+    async function saveMastersToCloud(updatedMasters) {
+      if (!currentUser || !db || !state.salonCode) return;
+      try {
+        setSyncStatus('syncing', 'Сохранение...');
+        await setDoc(
+          getSalonSettingsDocRef(state.salonCode),
+          {
+            salonCode: state.salonCode,
+            masters: updatedMasters,
+            initialized: true,
+            updatedAt: Date.now()
+          },
+          { merge: true }
+        );
+        setSyncStatus('online', 'Онлайн • Синхронизировано');
+        showToast('Имена мастеров обновлены для всей команды', 'success');
+      } catch (err) {
+        console.error('Ошибка сохранения мастеров:', err);
+        showToast('Ошибка сохранения настроек мастеров', 'error');
+      }
+    }
+
+    // =========================================================================
+    // 6. ОТРИСОВКА КАЛЕНДАРЯ НА ДЕКАБРЬ 2026 И ДНЕВНОЙ СЕТКИ
+    // =========================================================================
+    function renderMiniCalendar() {
+      const grid = document.getElementById('mini-calendar-grid');
+      grid.innerHTML = '';
+
+      // 1 декабря 2026 — вторник (Пн=0, Вт=1 ... Вс=6 -> отступ 1 ячейка)
+      const firstDayOffset = 1;
+      for (let i = 0; i < firstDayOffset; i++) {
+        const emptyCell = document.createElement('div');
+        emptyCell.className = 'h-10';
+        grid.appendChild(emptyCell);
+      }
+
+      const slots = getAllDaySlots();
+
+      for (let day = 1; day <= 31; day++) {
+        const dateStr = `2026-12-${String(day).padStart(2, '0')}`;
+        const dayBookings = state.bookings.filter(b => b.date === dateStr);
+        const isSelected = state.selectedDate === dateStr;
+        const isToday = dateStr === TODAY_DATE;
+
+        // Проверяем, были ли в этот день часы с полной загрузкой 3/3 кресел
+        let hasFullPeak = false;
+        if (dayBookings.length >= TOTAL_CHAIRS) {
+          for (const slot of slots) {
+            if (getSlotOccupancy(dateStr, slot).length >= TOTAL_CHAIRS) {
+              hasFullPeak = true;
+              break;
+            }
+          }
+        }
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `relative h-10 rounded-xl flex flex-col items-center justify-center text-xs font-semibold transition border ${
+          isSelected
+            ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+            : isToday
+              ? 'bg-indigo-50/70 text-indigo-800 border-indigo-300 hover:bg-indigo-100/70'
+              : dayBookings.length > 0
+                ? 'bg-slate-50 text-slate-800 border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/50'
+                : 'bg-white text-slate-600 border-transparent hover:bg-slate-100'
+        }`;
+
+        // Индикатор количества записей / пика 3/3 под числом
+        let indicatorHtml = `<span class="h-1.5 mt-0.5"></span>`;
+        if (dayBookings.length > 0) {
+          const dotsCount = Math.min(dayBookings.length, 3);
+          const dotColor = isSelected
+            ? 'bg-white'
+            : hasFullPeak
+              ? 'bg-rose-500'
+              : 'bg-emerald-500';
+          const dots = Array.from({ length: dotsCount })
+            .map(() => `<span class="w-1 h-1 rounded-full ${dotColor}"></span>`)
+            .join('');
+          indicatorHtml = `<span class="flex items-center gap-0.5 mt-0.5">${dots}</span>`;
+        }
+
+        btn.innerHTML = `
+          <span>${day}</span>
+          ${indicatorHtml}
+        `;
+
+        btn.title = `${day} декабря: ${dayBookings.length} зап.${hasFullPeak ? ' (есть часы 3/3)' : ''}`;
+        btn.addEventListener('click', () => {
+          state.selectedDate = dateStr;
+          renderAll();
+        });
+
+        grid.appendChild(btn);
+      }
+    }
+
+    function renderScheduleHeader() {
+      const header = document.getElementById('schedule-header');
+      header.innerHTML = `
+        <div class="sticky left-0 z-20 bg-slate-50 p-3 text-left border-r border-slate-200 flex flex-col justify-center">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Время</span>
+          <span class="text-[11px] font-medium text-slate-500">Кресла (макс 3)</span>
+        </div>
+      `;
+
+      state.masters.forEach(master => {
+        const style = MASTER_STYLES[master.color] || MASTER_STYLES.indigo;
+        const masterDayCount = state.bookings.filter(
+          b => b.date === state.selectedDate && b.masterId === master.id
+        ).length;
+
+        const col = document.createElement('div');
+        col.className = 'p-3 border-r last:border-r-0 border-slate-200 flex items-center justify-between gap-2';
+        col.innerHTML = `
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-2.5 h-2.5 rounded-full shrink-0 ${style.dot}"></span>
+            <div class="truncate">
+              <div class="text-sm font-bold text-slate-900 truncate">${master.name}</div>
+              <div class="text-[11px] text-slate-500 truncate">${master.role}</div>
+            </div>
+          </div>
+          <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full shrink-0 ${style.badge}">
+            ${masterDayCount}
+          </span>
+        `;
+        header.appendChild(col);
+      });
+    }
+
+    function renderScheduleBody() {
+      const body = document.getElementById('schedule-body');
+      body.innerHTML = '';
+
+      const slots = getAllDaySlots();
+      const dayBookings = state.bookings.filter(b => b.date === state.selectedDate);
+
+      document.getElementById('selected-date-title').textContent = formatDateFull(state.selectedDate);
+      const countText = dayBookings.length === 1
+        ? '1 запись'
+        : (dayBookings.length >= 2 && dayBookings.length <= 4)
+          ? `${dayBookings.length} записи`
+          : `${dayBookings.length} записей`;
+      document.getElementById('day-bookings-badge').textContent = countText;
+
+      slots.forEach((slotTime) => {
+        const slotStartMin = timeToMinutes(slotTime);
+        const overlappingBookings = getSlotOccupancy(state.selectedDate, slotTime);
+        const busyChairsCount = overlappingBookings.length;
+        const isChairsFull = busyChairsCount >= TOTAL_CHAIRS;
+
+        const row = document.createElement('div');
+        row.className = 'grid grid-cols-[110px_repeat(4,minmax(155px,1fr))] min-h-[60px]';
+
+        // Закреплённая слева колонка времени и счётчика кресел (0/3 .. 3/3)
+        let statusBadgeClass = 'bg-slate-100 text-slate-600';
+        if (busyChairsCount === 1) statusBadgeClass = 'bg-emerald-100 text-emerald-700';
+        if (busyChairsCount === 2) statusBadgeClass = 'bg-amber-100 text-amber-800';
+        if (busyChairsCount >= 3) statusBadgeClass = 'bg-rose-600 text-white font-bold shadow-2xs';
+
+        const isHourMark = slotTime.endsWith(':00');
+        const timeCell = document.createElement('div');
+        timeCell.className = `sticky left-0 z-10 px-3 py-2 border-r border-slate-200 flex flex-col justify-center gap-1 ${
+          isHourMark ? 'bg-slate-50' : 'bg-white'
+        }`;
+        timeCell.innerHTML = `
+          <span class="text-xs ${isHourMark ? 'font-bold text-slate-900' : 'font-medium text-slate-500'}">${slotTime}</span>
+          <span class="inline-flex items-center justify-center text-[10px] px-1.5 py-0.5 rounded-md w-fit ${statusBadgeClass}">
+            Кресла: ${busyChairsCount}/${TOTAL_CHAIRS}
+          </span>
+        `;
+        row.appendChild(timeCell);
+
+        // 4 колонки мастеров
+        state.masters.forEach(master => {
+          const cell = document.createElement('div');
+          cell.className = 'relative border-r last:border-r-0 border-slate-100 p-1 transition';
+
+          // Запись, начинающаяся ровно в этом слоте
+          const startingBooking = dayBookings.find(
+            b => b.masterId === master.id && b.startTime === slotTime
+          );
+
+          // Запись, продолжающаяся из более раннего слота
+          const continuingBooking = dayBookings.find(b => {
+            if (b.masterId !== master.id) return false;
+            const bStart = timeToMinutes(b.startTime);
+            const bEnd = bStart + Number(b.duration);
+            return bStart < slotStartMin && slotStartMin < bEnd;
+          });
+
+          if (startingBooking) {
+            const slotsSpan = Number(startingBooking.duration) / SLOT_STEP;
+            const style = MASTER_STYLES[master.color] || MASTER_STYLES.indigo;
+            const chairClass = CHAIR_BADGE_STYLES[startingBooking.chair] || 'bg-slate-700 text-white';
+            const endTimeStr = minutesToTime(slotStartMin + Number(startingBooking.duration));
+            const isDimmed = state.chairFilter !== 'all' && String(startingBooking.chair) !== String(state.chairFilter);
+
+            const card = document.createElement('div');
+            card.style.height = `calc(${slotsSpan * 100}% + ${(slotsSpan - 1) * 1}px - 8px)`;
+            card.className = `absolute left-1 right-1 top-1 z-10 rounded-xl border p-2 shadow-2xs cursor-pointer flex flex-col justify-between transition ${style.card} ${
+              isDimmed ? 'opacity-25 grayscale' : 'opacity-100'
+            }`;
+
+            card.innerHTML = `
+              <div class="flex items-start justify-between gap-1">
+                <span class="text-xs font-bold leading-tight truncate">${startingBooking.clientName}</span>
+                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md shrink-0 ${chairClass}">
+                  Кр. №${startingBooking.chair}
+                </span>
+              </div>
+              <div class="text-[11px] opacity-85 truncate">${startingBooking.service}</div>
+              <div class="text-[10px] font-medium opacity-75 flex items-center justify-between">
+                <span>${startingBooking.startTime}–${endTimeStr}</span>
+                <span>${startingBooking.duration} мин</span>
+              </div>
+            `;
+
+            card.addEventListener('click', (e) => {
+              e.stopPropagation();
+              openBookingModal({ booking: startingBooking });
+            });
+
+            cell.appendChild(card);
+          } else if (continuingBooking) {
+            cell.className += ' bg-slate-50/30';
+          } else if (isChairsFull) {
+            // КЛЮЧЕВОЕ ПРАВИЛО: Мастер свободен, НО заняты все 3 кресла -> слот заблокирован
+            cell.className += ' blocked-hatch cursor-not-allowed flex items-center justify-center';
+            cell.innerHTML = `
+              <div class="flex items-center gap-1 px-2 py-1 rounded-lg bg-white/95 border border-slate-200 text-[10px] font-semibold text-slate-500 shadow-2xs select-none">
+                <svg class="w-3 h-3 text-rose-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                </svg>
+                <span>Нет свободных кресел (3/3)</span>
+              </div>
+            `;
+            cell.addEventListener('click', () => {
+              const busyNames = overlappingBookings
+                .map(b => {
+                  const m = state.masters.find(item => item.id === b.masterId);
+                  return `${m ? m.name : 'Мастер'} (Кр. №${b.chair})`;
+                })
+                .join(', ');
+              showToast(
+                `Запись на ${slotTime} невозможна: все 3 кресла уже заняты (${busyNames}).`,
+                'warning'
+              );
+            });
+          } else {
+            // Свободная ячейка
+            cell.className += ' hover:bg-indigo-50/60 cursor-pointer group flex items-center justify-center';
+            cell.innerHTML = `
+              <span class="opacity-0 group-hover:opacity-100 text-[11px] font-medium text-indigo-600 bg-white px-2.5 py-1 rounded-lg border border-indigo-200 shadow-2xs transition">
+                + Записать (${TOTAL_CHAIRS - busyChairsCount} кр. св.)
+              </span>
+            `;
+            cell.addEventListener('click', () => {
+              openBookingModal({
+                date: state.selectedDate,
+                masterId: master.id,
+                startTime: slotTime
+              });
+            });
+          }
+
+          row.appendChild(cell);
+        });
+
+        body.appendChild(row);
+      });
+    }
+
+    function renderAll() {
+      renderMiniCalendar();
+      renderScheduleHeader();
+      renderScheduleBody();
+    }
+
+    // =========================================================================
+    // 7. МОДАЛЬНОЕ ОКНО ЗАПИСИ И ЖИВАЯ ПРОВЕРКА КРЕСЕЛ
+    // =========================================================================
+    const bookingModal = document.getElementById('booking-modal');
+    const bookingForm = document.getElementById('booking-form');
+
+    function populateModalSelects() {
+      const dateSelect = document.getElementById('form-date');
+      dateSelect.innerHTML = '';
+      for (let d = 1; d <= 31; d++) {
+        const val = `2026-12-${String(d).padStart(2, '0')}`;
+        const opt = document.createElement('option');
+        opt.value = val;
+        opt.textContent = formatDateFull(val);
+        dateSelect.appendChild(opt);
+      }
+
+      const masterSelect = document.getElementById('form-master');
+      masterSelect.innerHTML = '';
+      state.masters.forEach(m => {
+        const opt = document.createElement('option');
+        opt.value = m.id;
+        opt.textContent = `${m.name} (${m.role})`;
+        masterSelect.appendChild(opt);
+      });
+
+      const timeSelect = document.getElementById('form-time');
+      timeSelect.innerHTML = '';
+      getAllDaySlots().forEach(t => {
+        const opt = document.createElement('option');
+        opt.value = t;
+        opt.textContent = t;
+        timeSelect.appendChild(opt);
+      });
+    }
+
+    function updateModalAvailabilityPreview(preferredChair = null) {
+      const bookingId = document.getElementById('booking-id').value || null;
+      const dateStr = document.getElementById('form-date').value;
+      const masterId = document.getElementById('form-master').value;
+      const startTime = document.getElementById('form-time').value;
+      const duration = Number(document.getElementById('form-duration').value);
+      const chairSelect = document.getElementById('form-chair');
+
+      const currentChairSelection = preferredChair || (chairSelect.value ? Number(chairSelect.value) : null);
+
+      const result = checkAvailability(
+        dateStr,
+        masterId,
+        timeToMinutes(startTime),
+        duration,
+        bookingId,
+        currentChairSelection
+      );
+
+      // Обновляем выпадающий список кресел
+      chairSelect.innerHTML = '';
+      if (result.valid && result.availableChairs.length > 0) {
+        chairSelect.disabled = false;
+        result.availableChairs.forEach(c => {
+          const opt = document.createElement('option');
+          opt.value = String(c);
+          opt.textContent = `Кресло №${c} (свободно)`;
+          chairSelect.appendChild(opt);
+        });
+        chairSelect.value = String(result.assignedChair);
+      } else {
+        chairSelect.disabled = true;
+        const opt = document.createElement('option');
+        opt.value = '';
+        opt.textContent = 'Нет доступных кресел';
+        chairSelect.appendChild(opt);
+      }
+
+      const banner = document.getElementById('availability-banner');
+      const submitBtn = document.getElementById('btn-submit-booking');
+
+      if (result.valid) {
+        banner.className = 'rounded-xl p-3 text-xs border bg-emerald-50 border-emerald-200 text-emerald-900 flex items-start gap-2';
+        banner.innerHTML = `
+          <svg class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+          </svg>
+          <div>
+            <div class="font-bold">Кресло доступно</div>
+            <div class="mt-0.5">${result.reason}</div>
+          </div>
+        `;
+        submitBtn.disabled = false;
+      } else {
+        banner.className = 'rounded-xl p-3 text-xs border bg-rose-50 border-rose-200 text-rose-900 flex items-start gap-2';
+        banner.innerHTML = `
+          <svg class="w-4 h-4 text-rose-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+          </svg>
+          <div>
+            <div class="font-bold">Запись заблокирована</div>
+            <div class="mt-0.5">${result.reason}</div>
+          </div>
+        `;
+        submitBtn.disabled = true;
+      }
+    }
+
+    function openBookingModal({ booking = null, date = null, masterId = null, startTime = null } = {}) {
+      populateModalSelects();
+
+      const deleteBtn = document.getElementById('btn-delete-booking');
+      const modalTitle = document.getElementById('modal-title');
+
+      if (booking) {
+        modalTitle.textContent = 'Редактировать запись';
+        document.getElementById('booking-id').value = booking.id;
+        document.getElementById('form-date').value = booking.date;
+        document.getElementById('form-master').value = booking.masterId;
+        document.getElementById('form-time').value = booking.startTime;
+        document.getElementById('form-duration').value = String(booking.duration);
+        document.getElementById('form-service').value = booking.service || 'Стрижка';
+        document.getElementById('form-client').value = booking.clientName;
+        document.getElementById('form-phone').value = booking.phone || '';
+        document.getElementById('form-comment').value = booking.comment || '';
+        deleteBtn.classList.remove('hidden');
+        updateModalAvailabilityPreview(Number(booking.chair));
+      } else {
+        modalTitle.textContent = 'Новая запись';
+        document.getElementById('booking-id').value = '';
+        document.getElementById('form-date').value = date || state.selectedDate;
+        document.getElementById('form-master').value = masterId || state.masters[0].id;
+        document.getElementById('form-time').value = startTime || '10:00';
+        document.getElementById('form-duration').value = '60';
+        document.getElementById('form-service').value = 'Стрижка';
+        document.getElementById('form-client').value = '';
+        document.getElementById('form-phone').value = '';
+        document.getElementById('form-comment').value = '';
+        deleteBtn.classList.add('hidden');
+        updateModalAvailabilityPreview(null);
+      }
+
+      bookingModal.classList.remove('hidden');
+      bookingModal.classList.add('flex');
+    }
+
+    function closeBookingModal() {
+      bookingModal.classList.add('hidden');
+      bookingModal.classList.remove('flex');
+    }
+
+    // Модальное окно Кода салона
+    const salonCodeModal = document.getElementById('salon-code-modal');
+    function openSalonCodeModal(isInitial = false) {
+      const input = document.getElementById('input-salon-code');
+      const closeBtn = document.getElementById('btn-close-salon-modal');
+      input.value = state.salonCode || 'salon1';
+      if (isInitial && !state.salonCode) {
+        closeBtn.classList.add('hidden');
+      } else {
+        closeBtn.classList.remove('hidden');
+      }
+      salonCodeModal.classList.remove('hidden');
+      salonCodeModal.classList.add('flex');
+    }
+
+    function closeSalonCodeModal() {
+      if (!state.salonCode) return;
+      salonCodeModal.classList.add('hidden');
+      salonCodeModal.classList.remove('flex');
+    }
+
+    // =========================================================================
+    // 8. ОБРАБОТЧИКИ СОБЫТИЙ
+    // =========================================================================
+    function initEventListeners() {
+      // Переключение дней стрелками и кнопка "Сегодня"
+      document.getElementById('btn-today').addEventListener('click', () => {
+        state.selectedDate = TODAY_DATE;
+        renderAll();
+      });
+
+      document.getElementById('btn-prev-day').addEventListener('click', () => {
+        const day = Number(state.selectedDate.split('-')[2]);
+        if (day > 1) {
+          state.selectedDate = `2026-12-${String(day - 1).padStart(2, '0')}`;
+          renderAll();
+        } else {
+          showToast('Это первый день декабря 2026 года', 'info');
+        }
+      });
+
+      document.getElementById('btn-next-day').addEventListener('click', () => {
+        const day = Number(state.selectedDate.split('-')[2]);
+        if (day < 31) {
+          state.selectedDate = `2026-12-${String(day + 1).padStart(2, '0')}`;
+          renderAll();
+        } else {
+          showToast('Это последний день декабря 2026 года', 'info');
+        }
+      });
+
+      // Фильтр подсветки по креслам
+      document.querySelectorAll('.chair-filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.chairFilter = btn.dataset.chair;
+          document.querySelectorAll('.chair-filter-btn').forEach(b => {
+            b.className = 'chair-filter-btn px-3 py-2 rounded-xl text-xs font-medium border border-slate-200 hover:bg-slate-50 text-slate-700 transition text-left flex items-center justify-between';
+          });
+          btn.className = 'chair-filter-btn active px-3 py-2 rounded-xl text-xs font-semibold border transition text-left flex items-center justify-between bg-indigo-50 border-indigo-200 text-indigo-700';
+          renderScheduleBody();
+        });
+      });
+
+      // Управление кодом салона
+      document.getElementById('btn-salon-code').addEventListener('click', () => openSalonCodeModal(false));
+      document.getElementById('btn-close-salon-modal').addEventListener('click', closeSalonCodeModal);
+      document.getElementById('btn-copy-code-side').addEventListener('click', () => {
+        if (state.salonCode) copyTextSafe(state.salonCode);
+      });
+      document.getElementById('btn-copy-code-modal').addEventListener('click', () => {
+        const val = sanitizeSalonCode(document.getElementById('input-salon-code').value);
+        if (val) copyTextSafe(val);
+      });
+
+      document.getElementById('salon-code-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const raw = document.getElementById('input-salon-code').value;
+        const clean = sanitizeSalonCode(raw);
+        if (clean.length < 2) {
+          showToast('Введите код салона минимум из 2 латинских букв или цифр', 'error');
+          return;
+        }
+        closeSalonCodeModal();
+        await connectToSalon(clean);
+        showToast(`Подключено к расписанию салона «${clean}»`, 'success');
+      });
+
+      // Кнопка ручного обновления
+      document.getElementById('btn-refresh').addEventListener('click', async () => {
+        if (state.salonCode) {
+          await connectToSalon(state.salonCode);
+          showToast('Расписание обновлено из облака', 'info');
+        }
+      });
+
+      // Кнопка "Новая запись"
+      document.getElementById('btn-new-booking').addEventListener('click', () => {
+        openBookingModal({ date: state.selectedDate });
+      });
+
+      document.getElementById('btn-close-modal').addEventListener('click', closeBookingModal);
+      document.getElementById('btn-cancel-modal').addEventListener('click', closeBookingModal);
+
+      // Живая валидация при изменении даты, мастера, времени или длительности
+      ['form-date', 'form-master', 'form-time', 'form-duration'].forEach(id => {
+        document.getElementById(id).addEventListener('change', () => {
+          updateModalAvailabilityPreview(null);
+        });
+      });
+
+      // Отправка формы записи (транзакция в Firestore)
+      bookingForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const submitBtn = document.getElementById('btn-submit-booking');
+        submitBtn.disabled = true;
+
+        const existingId = document.getElementById('booking-id').value || null;
+        const dateStr = document.getElementById('form-date').value;
+        const masterId = document.getElementById('form-master').value;
+        const startTime = document.getElementById('form-time').value;
+        const duration = Number(document.getElementById('form-duration').value);
+        const preferredChair = Number(document.getElementById('form-chair').value);
+        const service = document.getElementById('form-service').value;
+        const clientName = document.getElementById('form-client').value.trim();
+        const phone = document.getElementById('form-phone').value.trim();
+        const comment = document.getElementById('form-comment').value.trim();
+
+        if (!clientName) {
+          showToast('Укажите имя клиента', 'error');
+          submitBtn.disabled = false;
+          return;
+        }
+
+        const bookingId = existingId || `${state.salonCode}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+        const payload = {
+          id: bookingId,
+          date: dateStr,
+          masterId,
+          startTime,
+          duration,
+          chair: preferredChair || 1,
+          service,
+          clientName,
+          phone,
+          comment
+        };
+
+        const success = await saveBookingTransaction(payload, Boolean(existingId));
+        submitBtn.disabled = false;
+
+        if (success) {
+          state.selectedDate = dateStr;
+          closeBookingModal();
+          renderAll();
+        }
+      });
+
+      // Удаление записи
+      document.getElementById('btn-delete-booking').addEventListener('click', async () => {
+        const id = document.getElementById('booking-id').value;
+        if (!id) return;
+        closeBookingModal();
+        await deleteBookingFromCloud(id);
+      });
+
+      // Модальное окно редактирования 4 мастеров
+      const mastersModal = document.getElementById('masters-modal');
+      document.getElementById('btn-open-masters').addEventListener('click', () => {
+        const list = document.getElementById('masters-inputs-list');
+        list.innerHTML = '';
+        state.masters.forEach((m, index) => {
+          const style = MASTER_STYLES[m.color] || MASTER_STYLES.indigo;
+          const colorOptionsHtml = COLOR_OPTIONS.map(
+            opt => `<option value="${opt.value}" ${opt.value === m.color ? 'selected' : ''}>${opt.label}</option>`
+          ).join('');
+
+          const row = document.createElement('div');
+          row.className = 'p-3 rounded-xl border border-slate-200 bg-slate-50/50 space-y-2';
+          row.innerHTML = `
+            <div class="flex items-center justify-between text-xs font-bold text-slate-500">
+              <span class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full ${style.dot}"></span>
+                <span>Мастер №${index + 1}</span>
+              </span>
+              <select data-master-id="${m.id}" data-field="color" class="rounded-lg border border-slate-300 px-2 py-0.5 text-xs bg-white font-medium text-slate-700">
+                ${colorOptionsHtml}
+              </select>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <input type="text" data-master-id="${m.id}" data-field="name" value="${m.name}" required placeholder="Имя" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm bg-white" />
+              <input type="text" data-master-id="${m.id}" data-field="role" value="${m.role}" placeholder="Специализация" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm bg-white" />
+            </div>
+          `;
+          list.appendChild(row);
+        });
+        mastersModal.classList.remove('hidden');
+        mastersModal.classList.add('flex');
+      });
+
+      const closeMasters = () => {
+        mastersModal.classList.add('hidden');
+        mastersModal.classList.remove('flex');
+      };
+      document.getElementById('btn-close-masters').addEventListener('click', closeMasters);
+      document.getElementById('btn-cancel-masters').addEventListener('click', closeMasters);
+
+      document.getElementById('masters-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const updated = JSON.parse(JSON.stringify(state.masters));
+        const fields = document.querySelectorAll('#masters-inputs-list [data-master-id]');
+        fields.forEach(el => {
+          const m = updated.find(item => item.id === el.dataset.masterId);
+          if (m) {
+            const val = el.value.trim();
+            if (el.dataset.field === 'name' && val) m.name = val;
+            if (el.dataset.field === 'role') m.role = val || 'Мастер';
+            if (el.dataset.field === 'color' && val) m.color = val;
+          }
+        });
+        state.masters = updated;
+        closeMasters();
+        renderAll();
+        await saveMastersToCloud(updated);
+      });
+    }
+
+    // Запуск приложения после загрузки DOM
+    window.addEventListener('DOMContentLoaded', () => {
+      initEventListeners();
+      renderAll();
+      initFirebase();
+    });
+  </script>
+</body>
+</html>
